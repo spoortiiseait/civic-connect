@@ -1,6 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
@@ -46,6 +46,26 @@ function RouteLoader() {
   );
 }
 
+const routerBase = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '') || '/';
+
+function ScrollToHash() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+    const id = hash.slice(1);
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [pathname, hash]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -53,7 +73,8 @@ export default function App() {
         <LanguageProvider>
           <ToastProvider>
             <AuthProvider>
-              <BrowserRouter>
+              <BrowserRouter basename={routerBase}>
+                <ScrollToHash />
                 <Suspense fallback={<RouteLoader />}>
                   <Routes>
                     <Route element={<PublicLayout />}>

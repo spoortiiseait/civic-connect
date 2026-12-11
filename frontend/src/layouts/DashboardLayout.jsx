@@ -101,15 +101,15 @@ export function DashboardLayout() {
             const Icon = item.icon;
             if (item.to.includes('#')) {
               return (
-                <a
+                <Link
                   key={item.to}
-                  href={item.to}
+                  to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70"
                 >
                   <Icon className="h-4 w-4" />
                   <span>{item.label}</span>
-                </a>
+                </Link>
               );
             }
             return (

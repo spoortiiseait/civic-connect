@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { CivicLogo } from '../assets/CivicLogo';
 import { useAuth } from '../hooks/useAuth';
@@ -12,10 +12,8 @@ export function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const { t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
 
-  const isLanding = location.pathname === '/';
   const dashboardPath =
     user?.role === 'admin' ? '/admin' : user?.role === 'officer' ? '/officer' : '/citizen';
 
@@ -29,8 +27,8 @@ export function Navbar() {
     { label: t.nav.home, to: '/' },
     { label: t.nav.explore, to: '/community' },
     { label: t.nav.track, to: '/track' },
-    { label: t.nav.about, href: isLanding ? '#about' : '/#about' },
-    { label: t.nav.contact, href: isLanding ? '#contact' : '/#contact' },
+    { label: t.nav.about, to: '/#about' },
+    { label: t.nav.contact, to: '/#contact' },
   ];
 
   return (
@@ -60,25 +58,15 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700 dark:text-slate-300">
-          {navItems.map((item) =>
-            item.href ? (
-              <a
-                key={item.label}
-                href={item.href}
-                className="transition hover:text-civic-600 dark:hover:text-civic-400"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="transition hover:text-civic-600 dark:hover:text-civic-400"
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="transition hover:text-civic-600 dark:hover:text-civic-400"
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         <div className="hidden md:flex items-center gap-2.5">
@@ -139,27 +127,16 @@ export function Navbar() {
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 space-y-3 md:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="flex flex-col space-y-2 text-sm font-semibold">
-            {navItems.map((item) =>
-              item.href ? (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-900"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-900"
-                >
-                  {item.label}
-                </Link>
-              )
-            )}
+            {navItems.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-900"
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
           <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             {isAuthenticated ? (
