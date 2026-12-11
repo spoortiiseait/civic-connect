@@ -1,0 +1,10 @@
+{
+  "name": "civic-connect-workspace",
+  "private": true,
+  "description": "Root convenience runner delegating frontend scripts to ./frontend without duplicating node_modules",
+  "scripts": {
+    "dev": "npm.cmd --prefix frontend run dev",
+    "build": "npm.cmd --prefix frontend run build",
+    "preview": "npm.cmd --prefix frontend run preview"
+  }
+}

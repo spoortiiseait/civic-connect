@@ -1,0 +1,50 @@
+# Python & Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Environment files
+.env
+.env.*
+*.env.local
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Temporary & test caches
+.pytest_cache/
+*.tmp
+*.bak
+*.swp
+
+# SQLite demo database
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded user files (keep demo folder structure via gitkeep if needed)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Node & Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+npm-debug.log*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
