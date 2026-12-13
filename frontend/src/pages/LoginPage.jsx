@@ -74,7 +74,10 @@ export function LoginPage() {
         navigate('/citizen', { replace: true });
       }
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Login failed. Check credentials.', 'error');
+      showToast(
+        err.response?.data?.detail || err.friendlyMessage || 'Login failed. Check credentials.',
+        'error'
+      );
     } finally {
       setSubmitting(false);
     }

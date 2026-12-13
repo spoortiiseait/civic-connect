@@ -24,7 +24,19 @@ export function formatDateShort(dateStr) {
 
 export function resolveMediaUrl(path) {
   if (!path) return null;
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  const base = import.meta.env?.VITE_API_BASE_URL || '';
-  return base ? `${base}${path}` : path;
+  if (
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('blob:') ||
+    path.startsWith('data:')
+  ) {
+    return path;
+  }
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const base = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (base) return `${base}${normalizedPath}`;
+  const isGitHubPagesHost =
+    typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
+  if (isGitHubPagesHost) return null;
+  return normalizedPath;
 }

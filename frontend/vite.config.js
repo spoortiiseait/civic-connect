@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  base: '/civic-connect/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'development' ? '/' : '/civic-connect/',
   plugins: [react()],
   server: {
     host: true,
@@ -18,4 +18,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
