@@ -40,10 +40,29 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
 
-      - name: Verify build output
+      - name: Verify frontend build output
         run: |
-          test -f dist/index.html
-          test -f dist/404.html
+          if [ ! -f dist/index.html ]; then
+            echo "ERROR: frontend/dist/index.html is missing!"
+            exit 1
+          fi
+          if [ ! -f dist/404.html ]; then
+            echo "ERROR: frontend/dist/404.html is missing!"
+            exit 1
+          fi
+          if [ ! -d dist/assets ]; then
+            echo "ERROR: frontend/dist/assets/ directory is missing!"
+            exit 1
+          fi
+          if [ -f dist/README.md ]; then
+            echo "ERROR: README.md must not exist inside frontend/dist!"
+            exit 1
+          fi
+          grep -q 'id="root"' dist/index.html
+          grep -q '/civic-connect/assets/' dist/index.html
+          echo "Verified root dist contents:"
+          ls -la dist
+          ls -la dist/assets
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
