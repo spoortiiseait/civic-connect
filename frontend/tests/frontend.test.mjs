@@ -7,6 +7,7 @@ import {
 } from '../src/utils/constants.js';
 import { formatDateShort, resolveMediaUrl } from '../src/utils/formatters.js';
 import { isComplaintOwner } from '../src/utils/ownership.js';
+import { HELPDESK_SUGGESTIONS, matchLocalHelpdeskFaq } from '../src/utils/helpdeskFaq.js';
 import { TRANSLATIONS } from '../src/utils/translations.js';
 
 function collectKeys(obj, prefix = '') {
@@ -60,4 +61,22 @@ test('isComplaintOwner handles integer/string IDs, backend is_owner flag, and un
   assert.equal(isComplaintOwner({ citizen_id: 4 }, { id: 1 }, true), false);
   assert.equal(isComplaintOwner({ citizen_id: null }, { id: 1 }, true), false);
   assert.equal(isComplaintOwner(null, { id: 1 }, true), false);
+});
+
+test('Helpdesk offline FAQ knowledge base answers EN, KN, and HI suggested FAQs accurately', () => {
+  for (const lang of ['en', 'kn', 'hi']) {
+    const suggestions = HELPDESK_SUGGESTIONS[lang];
+    assert.equal(suggestions.length, 4);
+    for (const q of suggestions) {
+      const match = matchLocalHelpdeskFaq(q, lang);
+      assert.ok(match, `Expected local FAQ match for (${lang}): ${q}`);
+      assert.equal(match.language, lang);
+      assert.equal(match.source, 'local_faq');
+      assert.ok(match.reply.length > 20);
+    }
+  }
+  // Alternate phrasing compatibility
+  assert.ok(matchLocalHelpdeskFaq('How to track my complaint?', 'en'));
+  // Free-text query not in the 4 core FAQs returns null so it goes to backend
+  assert.equal(matchLocalHelpdeskFaq('Show average SLA hours in Ward 10', 'en'), null);
 });

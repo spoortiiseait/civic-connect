@@ -129,7 +129,7 @@ def answer_civic_query(message: str, language: str = "en") -> ChatbotResponse:
     suggestions_map = {
         "en": [
             "How do I submit a complaint?",
-            "How to track my complaint?",
+            "How do I track my complaint?",
             "What categories are supported?",
             "What if an issue remains unresolved?",
         ],
