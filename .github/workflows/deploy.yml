@@ -60,6 +60,10 @@ jobs:
           fi
           grep -q 'id="root"' dist/index.html
           grep -q '/civic-connect/assets/' dist/index.html
+          if grep -rnE "127\.0\.0\.1:8000|localhost:8000" dist/assets; then
+            echo "ERROR: Production build must not embed localhost API URLs!"
+            exit 1
+          fi
           echo "Verified root dist contents:"
           ls -la dist
           ls -la dist/assets

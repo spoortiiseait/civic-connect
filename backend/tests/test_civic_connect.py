@@ -383,6 +383,19 @@ class CivicConnectBackendTests(unittest.TestCase):
             self.assertEqual(code_c, 200)
             self.assertEqual(chat["language"], lang)
 
+        # Verify GitHub Pages CORS preflight and PostgreSQL DATABASE_URL scheme normalization
+        from app.core.config import Settings
+
+        pg_settings = Settings(
+            _env_file=None,
+            DB_MODE="mysql",
+            DATABASE_URL="postgresql://user:pass@ep-demo.neon.tech/civic_connect?sslmode=require",
+        )
+        self.assertEqual(pg_settings.effective_db_mode, "postgresql")
+        self.assertTrue(pg_settings.active_database_url.startswith("postgresql+psycopg://"))
+        self.assertIn("https://spoortiiseait.github.io", pg_settings.cors_origins_list)
+        self.assertIn("https://sportiiseait.github.io", pg_settings.cors_origins_list)
+
     def test_07_part2_media_community_comments_password_and_sla_escalation(self):
         # Register temp user & test change-password + refresh token
         email = f"pw_{uuid.uuid4().hex[:6]}@civicconnect.in"

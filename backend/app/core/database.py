@@ -10,7 +10,7 @@ class Base(DeclarativeBase):
 
 
 def _build_engine():
-    mode = settings.DB_MODE.strip().lower()
+    mode = settings.effective_db_mode
     url = settings.active_database_url
 
     if mode == "sqlite":
@@ -79,15 +79,15 @@ def check_db_connection() -> dict:
             conn.execute(text("SELECT 1"))
         return {
             "connected": True,
-            "mode": settings.DB_MODE.strip().lower(),
+            "mode": settings.effective_db_mode,
             "dialect": engine.dialect.name,
-            "is_fallback": settings.DB_MODE.strip().lower() == "sqlite",
+            "is_fallback": settings.effective_db_mode == "sqlite",
         }
     except Exception as exc:
         return {
             "connected": False,
-            "mode": settings.DB_MODE.strip().lower(),
+            "mode": settings.effective_db_mode,
             "dialect": engine.dialect.name,
-            "is_fallback": settings.DB_MODE.strip().lower() == "sqlite",
+            "is_fallback": settings.effective_db_mode == "sqlite",
             "error": str(exc),
         }

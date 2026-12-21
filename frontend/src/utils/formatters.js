@@ -22,6 +22,14 @@ export function formatDateShort(dateStr) {
   });
 }
 
+export function normalizeApiOrigin(rawUrl) {
+  return String(rawUrl || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api$/i, '')
+    .replace(/\/+$/, '');
+}
+
 export function resolveMediaUrl(path) {
   if (!path) return null;
   if (
@@ -33,7 +41,7 @@ export function resolveMediaUrl(path) {
     return path;
   }
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const base = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const base = normalizeApiOrigin(import.meta.env?.VITE_API_BASE_URL);
   if (base) return `${base}${normalizedPath}`;
   const isGitHubPagesHost =
     typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');

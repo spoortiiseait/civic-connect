@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { normalizeApiOrigin } from '../utils/formatters';
 
-const rawApiOrigin = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const rawApiOrigin = normalizeApiOrigin(import.meta.env?.VITE_API_BASE_URL);
 const isProductionBuild = Boolean(import.meta.env?.PROD);
 const isGitHubPagesHost =
   typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');

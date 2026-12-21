@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     CORS_ORIGINS: str = (
-        "http://localhost:5173,http://127.0.0.1:5173,https://spoortiiseait.github.io"
+        "http://localhost:5173,http://127.0.0.1:5173,https://spoortiiseait.github.io,https://sportiiseait.github.io"
     )
 
     UPLOAD_DIR: str = "uploads"
@@ -62,8 +62,19 @@ class Settings(BaseSettings):
         return path
 
     @property
-    def active_database_url(self) -> str:
+    def effective_db_mode(self) -> str:
         mode = self.DB_MODE.strip().lower()
+        raw_url = self.DATABASE_URL.strip().lower()
+        if mode != "sqlite" and "your_password" not in raw_url:
+            if raw_url.startswith(("postgres://", "postgresql://", "postgresql+")):
+                return "postgresql"
+            if raw_url.startswith("mysql"):
+                return "mysql"
+        return mode
+
+    @property
+    def active_database_url(self) -> str:
+        mode = self.effective_db_mode
         if mode in ("mysql", "postgresql", "postgres"):
             url = self.DATABASE_URL.strip()
             if url.startswith("postgres://"):

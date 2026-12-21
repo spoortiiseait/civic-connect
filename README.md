@@ -183,10 +183,10 @@ npm run build
 3. Required Backend Environment Variables:
    - `APP_ENV=production`
    - `DEBUG=false`
-   - `DB_MODE=postgresql` *(or `mysql` for MySQL 8.4)*
-   - `DATABASE_URL=<your PostgreSQL or MySQL connection string>`
+   - `DB_MODE=postgresql` *(or `mysql` for MySQL 8.4; Neon/Render `postgresql://...` URLs are auto-detected)*
+   - `DATABASE_URL=<your PostgreSQL (Render/Neon) or MySQL connection string>`
    - `SECRET_KEY=<long random secret>`
-   - `CORS_ORIGINS=https://spoortiiseait.github.io,http://localhost:5173,http://127.0.0.1:5173`
+   - `CORS_ORIGINS=https://spoortiiseait.github.io,https://sportiiseait.github.io,http://localhost:5173,http://127.0.0.1:5173`
    - Optional: `GEMINI_API_KEY`, `UPLOAD_DIR` (persistent disk mount path for production photos), and `SMTP_*` variables.
 4. Verify your backend URL returns `{"status": "ok"}` at `https://<your-backend-url>/api/health`.
 

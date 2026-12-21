@@ -5,7 +5,7 @@ import {
   COMPLAINT_CATEGORIES,
   COMPLAINT_STATUSES,
 } from '../src/utils/constants.js';
-import { formatDateShort, resolveMediaUrl } from '../src/utils/formatters.js';
+import { formatDateShort, normalizeApiOrigin, resolveMediaUrl } from '../src/utils/formatters.js';
 import { isComplaintOwner } from '../src/utils/ownership.js';
 import { HELPDESK_SUGGESTIONS, matchLocalHelpdeskFaq } from '../src/utils/helpdeskFaq.js';
 import { TRANSLATIONS } from '../src/utils/translations.js';
@@ -51,6 +51,9 @@ test('EN, KN, and HI translations cover identical keys and all categories/status
 test('Formatter helpers return valid strings safely', () => {
   assert.equal(formatDateShort(null), '—');
   assert.equal(resolveMediaUrl('/uploads/demo/pothole_sample.jpg'), '/uploads/demo/pothole_sample.jpg');
+  assert.equal(normalizeApiOrigin('https://civic-connect-api.onrender.com/'), 'https://civic-connect-api.onrender.com');
+  assert.equal(normalizeApiOrigin('https://civic-connect-api.onrender.com/api'), 'https://civic-connect-api.onrender.com');
+  assert.equal(normalizeApiOrigin('https://civic-connect-api.onrender.com/api/'), 'https://civic-connect-api.onrender.com');
 });
 
 test('isComplaintOwner handles integer/string IDs, backend is_owner flag, and unauthenticated state', () => {
