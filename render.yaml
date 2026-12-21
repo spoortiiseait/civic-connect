@@ -1,3 +1,9 @@
+databases:
+  - name: civic-connect-db
+    databaseName: civic_connect
+    user: civic_connect_user
+    plan: free
+
 services:
   - type: web
     name: civic-connect-api
@@ -15,7 +21,11 @@ services:
       - key: DEBUG
         value: "false"
       - key: DB_MODE
-        value: sqlite
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: civic-connect-db
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS

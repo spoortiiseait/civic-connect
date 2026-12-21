@@ -25,6 +25,7 @@ import {
   FileText,
   Hourglass,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   ShieldAlert,
@@ -77,6 +78,8 @@ export function AdminDashboard() {
 
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [trendMode, setTrendMode] = useState('monthly');
 
   const [newDept, setNewDept] = useState({
     name: '',
@@ -89,6 +92,7 @@ export function AdminDashboard() {
 
   const loadAll = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [ana, compList, userList, deptList, offList, logList, heat, sysSettings] =
         await Promise.all([
@@ -115,8 +119,10 @@ export function AdminDashboard() {
         });
         setSettingsMap((prev) => ({ ...prev, ...mapped }));
       }
-    } catch {
-      showToast('Failed to load Super Admin analytics.', 'error');
+    } catch (err) {
+      const msg = err?.friendlyMessage || 'Failed to load Super Admin analytics.';
+      setLoadError(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -340,7 +346,20 @@ export function AdminDashboard() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+      {loadError && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard title={t.dashboard.totalComplaints} value={summary.total_complaints} icon={FileText} accent="blue" />
         <StatCard title={t.dashboard.pendingComplaints} value={summary.pending_complaints} icon={Hourglass} accent="amber" />
         <StatCard title={t.dashboard.inProgressComplaints} value={summary.in_progress_complaints} icon={Clock} accent="teal" />
@@ -396,95 +415,144 @@ export function AdminDashboard() {
 
               {/* Charts Row 1 */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Complaint Category Distribution
                   </h2>
-                  <div className="mt-4 h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={analytics?.category_stats || []}>
-                        <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                        <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={68} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Bar dataKey="count" name="Complaints" fill="#1d5fd6" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {(analytics?.category_stats || []).length === 0 ? (
+                    <p className="py-16 text-center text-xs text-slate-400">No complaint category records yet.</p>
+                  ) : (
+                    <div className="mt-4 h-72 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={analytics.category_stats}>
+                          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                          <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={68} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Bar dataKey="count" name="Complaints" fill="#1d5fd6" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
 
-                <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Priority Distribution
                   </h2>
-                  <div className="mt-4 h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={analytics?.priority_stats || []}
-                          dataKey="count"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={52}
-                          outerRadius={86}
-                          paddingAngle={3}
-                          label
-                        >
-                          {(analytics?.priority_stats || []).map((_, index) => (
-                            <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {(analytics?.priority_stats || []).length === 0 ? (
+                    <p className="py-16 text-center text-xs text-slate-400">No priority distribution records yet.</p>
+                  ) : (
+                    <div className="mt-4 h-72 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={analytics.priority_stats}
+                            dataKey="count"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={52}
+                            outerRadius={86}
+                            paddingAngle={3}
+                            label
+                          >
+                            {analytics.priority_stats.map((_, index) => (
+                              <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Charts Row 2: Monthly/Daily Trends + Area-wise Ward Distribution */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    Daily Submission vs Resolution Trend (Actual Timestamps)
-                  </h2>
-                  <div className="mt-4 h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={analytics?.trend_stats || []}>
-                        <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                        <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="submitted" name="Submitted" stroke="#1d5fd6" strokeWidth={2.5} />
-                        <Line type="monotone" dataKey="resolved" name="Resolved" stroke="#0f766e" strokeWidth={2.5} />
-                      </LineChart>
-                    </ResponsiveContainer>
+                <div className="min-w-0 lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                      {trendMode === 'monthly'
+                        ? 'Monthly Submission vs Resolution Trend'
+                        : 'Daily Submission vs Resolution Trend'}
+                    </h2>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setTrendMode('monthly')}
+                        className={`rounded-md px-2.5 py-1 ${
+                          trendMode === 'monthly' ? 'bg-navy-900 text-white' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTrendMode('daily')}
+                        className={`rounded-md px-2.5 py-1 ${
+                          trendMode === 'daily' ? 'bg-navy-900 text-white' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Daily
+                      </button>
+                    </div>
                   </div>
+                  {(trendMode === 'monthly'
+                    ? analytics?.monthly_trend || []
+                    : analytics?.trend_stats || []
+                  ).length === 0 ? (
+                    <p className="py-16 text-center text-xs text-slate-400">No trend records available yet.</p>
+                  ) : (
+                    <div className="mt-4 h-64 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={
+                            trendMode === 'monthly'
+                              ? analytics?.monthly_trend || []
+                              : analytics?.trend_stats || []
+                          }
+                        >
+                          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                          <XAxis dataKey={trendMode === 'monthly' ? 'month' : 'date'} tick={{ fontSize: 10 }} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Legend />
+                          <Line type="monotone" dataKey="submitted" name="Submitted" stroke="#1d5fd6" strokeWidth={2.5} />
+                          <Line type="monotone" dataKey="resolved" name="Resolved" stroke="#0f766e" strokeWidth={2.5} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
 
-                <div className="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 lg:col-span-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Area / Ward Issue Distribution
                   </h2>
-                  <div className="mt-4 h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={(analytics?.area_stats || []).slice(0, 8)} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <YAxis dataKey="ward_area" type="category" width={130} tick={{ fontSize: 10 }} />
-                        <Tooltip />
-                        <Bar dataKey="count" name="Issues" fill="#0f766e" radius={[0, 6, 6, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {(analytics?.area_stats || []).length === 0 ? (
+                    <p className="py-16 text-center text-xs text-slate-400">No area distribution records yet.</p>
+                  ) : (
+                    <div className="mt-4 h-64 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={(analytics?.area_stats || []).slice(0, 8)} layout="vertical">
+                          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                          <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                          <YAxis dataKey="ward_area" type="category" width={96} tick={{ fontSize: 10 }} />
+                          <Tooltip />
+                          <Bar dataKey="count" name="Issues" fill="#0f766e" radius={[0, 6, 6, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Department Performance + Recent Activities */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Department Performance & SLA
                   </h2>

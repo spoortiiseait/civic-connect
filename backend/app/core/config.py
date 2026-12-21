@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     DEBUG: bool = True
 
-    # Explicit DB selection: "mysql" (intended) or "sqlite" (offline demonstration fallback)
+    # Explicit DB selection: "mysql" (intended), "postgresql" (cloud managed DB), or "sqlite" (local dev)
     DB_MODE: str = "mysql"
     DATABASE_URL: str = "mysql+pymysql://root:YOUR_PASSWORD@localhost:3306/civic_connect"
     SQLITE_DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'civic_connect_demo.db').as_posix()}"
@@ -64,11 +64,18 @@ class Settings(BaseSettings):
     @property
     def active_database_url(self) -> str:
         mode = self.DB_MODE.strip().lower()
-        if mode == "mysql":
-            return self.DATABASE_URL
+        if mode in ("mysql", "postgresql", "postgres"):
+            url = self.DATABASE_URL.strip()
+            if url.startswith("postgres://"):
+                url = "postgresql+psycopg://" + url[len("postgres://") :]
+            elif url.startswith("postgresql://"):
+                url = "postgresql+psycopg://" + url[len("postgresql://") :]
+            return url
         if mode == "sqlite":
             return self.SQLITE_DATABASE_URL
-        raise ValueError(f"Unsupported DB_MODE '{self.DB_MODE}'. Must be 'mysql' or 'sqlite'.")
+        raise ValueError(
+            f"Unsupported DB_MODE '{self.DB_MODE}'. Must be 'mysql', 'postgresql', or 'sqlite'."
+        )
 
 
 settings = Settings()

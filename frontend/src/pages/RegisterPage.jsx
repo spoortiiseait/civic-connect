@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { AlertTriangle, UserPlus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { useToast } from '../hooks/useToast';
+import { IS_API_CONFIGURED } from '../services/api';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -20,28 +21,37 @@ export function RegisterPage() {
     preferred_language: 'en',
   });
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     setSubmitting(true);
     try {
-      const user = await register(form);
+      const user = await register({
+        ...form,
+        full_name: form.full_name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+      });
       showToast(`${t.dashboard.welcome}, ${user.full_name}`, 'success');
       navigate('/citizen');
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Registration failed.', 'error');
+      const msg = err.response?.data?.detail || err.friendlyMessage || 'Registration failed.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-lg items-center justify-center px-4 py-12">
+    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-lg items-center justify-center px-4 py-8 sm:py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="w-full rounded-2xl border border-slate-200 bg-white p-7 sm:p-9 shadow-soft dark:border-slate-800 dark:bg-slate-900"
+        className="w-full rounded-2xl border border-slate-200 bg-white p-5 sm:p-9 shadow-soft dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-center gap-2 text-tealcivic-600 dark:text-tealcivic-400">
           <UserPlus className="h-5 w-5" />
@@ -51,6 +61,21 @@ export function RegisterPage() {
           {t.auth.regTitle}
         </h1>
         <p className="mt-1 text-xs text-slate-500">{t.auth.regSubtitle}</p>
+
+        {!IS_API_CONFIGURED && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p>
+              Registration requires a live FastAPI backend (<code className="font-mono font-bold">VITE_API_BASE_URL</code>).
+            </p>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+            {errorMsg}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>

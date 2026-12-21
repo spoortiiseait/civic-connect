@@ -72,7 +72,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900 z-50">
+        <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900 z-50">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
               Notifications ({unreadCount} unread)

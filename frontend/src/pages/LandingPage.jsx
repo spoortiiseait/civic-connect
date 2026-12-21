@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
+  AlertCircle,
   ArrowRight,
   Building2,
   Camera,
@@ -13,8 +14,10 @@ import {
   Footprints,
   Globe2,
   LampFloor,
+  Loader2,
   Mail,
   MapPin,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   ThumbsUp,
@@ -30,6 +33,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { adminService } from '../services/adminService';
+import { IS_API_CONFIGURED } from '../services/api';
 import { complaintService } from '../services/complaintService';
 
 const ISSUE_CARDS = [
@@ -50,29 +54,50 @@ export function LandingPage() {
   const navigate = useNavigate();
 
   const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState('');
   const [mapMarkers, setMapMarkers] = useState([]);
   const [heatmapPoints, setHeatmapPoints] = useState([]);
   const [communityPreview, setCommunityPreview] = useState([]);
   const [showHeatmap, setShowHeatmap] = useState(false);
 
-  useEffect(() => {
-    adminService
-      .getPublicStats()
-      .then((data) => setStats(data))
-      .catch(() => setStats(null));
-    complaintService
-      .getMapMarkers()
-      .then((data) => setMapMarkers(data))
-      .catch(() => {});
-    complaintService
-      .getHeatmap()
-      .then((data) => setHeatmapPoints(data))
-      .catch(() => {});
-    complaintService
-      .getCommunityFeed({ page: 1, page_size: 3, sort: 'most_supported' })
-      .then((data) => setCommunityPreview(data.items || []))
-      .catch(() => {});
+  const loadPortalData = useCallback(async () => {
+    setStatsLoading(true);
+    setStatsError('');
+    if (!IS_API_CONFIGURED) {
+      setStats(null);
+      setStatsLoading(false);
+      setStatsError(
+        'Live municipal database metrics require a connected FastAPI backend (configure VITE_API_BASE_URL).'
+      );
+      return;
+    }
+    const [statsRes, markersRes, heatRes, feedRes] = await Promise.allSettled([
+      adminService.getPublicStats(),
+      complaintService.getMapMarkers(),
+      complaintService.getHeatmap(),
+      complaintService.getCommunityFeed({ page: 1, page_size: 3, sort: 'most_supported' }),
+    ]);
+
+    if (statsRes.status === 'fulfilled') {
+      setStats(statsRes.value);
+    } else {
+      setStats(null);
+      setStatsError(
+        statsRes.reason?.friendlyMessage ||
+          'Unable to reach the Civic Connect backend for live metrics.'
+      );
+    }
+
+    if (markersRes.status === 'fulfilled') setMapMarkers(markersRes.value);
+    if (heatRes.status === 'fulfilled') setHeatmapPoints(heatRes.value);
+    if (feedRes.status === 'fulfilled') setCommunityPreview(feedRes.value.items || []);
+    setStatsLoading(false);
   }, []);
+
+  useEffect(() => {
+    loadPortalData();
+  }, [loadPortalData]);
 
   const dashboardHref =
     user?.role === 'admin' ? '/admin' : user?.role === 'officer' ? '/officer' : '/citizen';
@@ -105,7 +130,7 @@ export function LandingPage() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   to="/report"
-                  className="inline-flex items-center gap-2 rounded-lg bg-navy-900 px-6 py-3.5 text-sm font-bold text-white shadow-soft transition hover:bg-navy-800 dark:bg-civic-600 dark:hover:bg-civic-700"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-navy-900 px-6 py-3.5 text-sm font-bold text-white shadow-soft transition hover:bg-navy-800 dark:bg-civic-600 dark:hover:bg-civic-700"
                 >
                   <Camera className="h-4 w-4" />
                   <span>{t.hero.reportBtn}</span>
@@ -113,14 +138,14 @@ export function LandingPage() {
                 </Link>
                 <Link
                   to="/community"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-navy-900 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-navy-900 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <Globe2 className="h-4 w-4 text-civic-600" />
                   <span>{t.hero.exploreBtn}</span>
                 </Link>
                 <Link
                   to={isAuthenticated ? dashboardHref : '/login'}
-                  className="inline-flex items-center gap-1.5 px-3 py-3 text-sm font-bold text-civic-700 hover:underline dark:text-civic-400"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-bold text-civic-700 hover:underline dark:text-civic-400"
                 >
                   {t.hero.dashboardBtn} →
                 </Link>
@@ -176,21 +201,45 @@ export function LandingPage() {
       {/* LIVE CIVIC STATISTICS */}
       <section className="border-b border-slate-200 bg-navy-900 py-10 text-white dark:border-slate-800">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <h2 className="text-xl font-extrabold">{t.landing.statsTitle}</h2>
-            <p className="text-xs text-slate-300">{t.landing.statsSubtitle}</p>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-extrabold">{t.landing.statsTitle}</h2>
+              <p className="text-xs text-slate-300">{t.landing.statsSubtitle}</p>
+            </div>
+            {statsLoading ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading live metrics...
+              </span>
+            ) : (
+              statsError && (
+                <button
+                  type="button"
+                  onClick={loadPortalData}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Retry Metrics
+                </button>
+              )
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {statsError && !statsLoading && (
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-100">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <p>{statsError}</p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               { label: t.landing.statTotal, value: stats?.total_complaints },
               { label: t.landing.statActive, value: stats?.active_complaints },
               { label: t.landing.statResolved, value: stats?.resolved_complaints },
               { label: t.landing.statDepartments, value: stats?.total_departments },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-white/15 bg-white/5 p-5">
-                <p className="text-3xl font-extrabold text-white">
-                  {stats ? <CountUpNumber value={item.value} /> : '—'}
+              <div key={item.label} className="rounded-xl border border-white/15 bg-white/5 p-4 sm:p-5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-white">
+                  {statsLoading ? '...' : stats ? <CountUpNumber value={item.value} /> : '—'}
                 </p>
                 <p className="mt-1 text-xs font-semibold text-slate-200">{item.label}</p>
               </div>

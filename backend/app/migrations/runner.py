@@ -17,6 +17,17 @@ def _ensure_migrations_table(conn, dialect: str) -> None:
                 """
             )
         )
+    elif dialect == "postgresql":
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    version VARCHAR(60) PRIMARY KEY,
+                    applied_at TIMESTAMP NOT NULL
+                )
+                """
+            )
+        )
     else:
         conn.execute(
             text(
@@ -72,7 +83,7 @@ def apply_migrations(engine: Engine) -> dict:
         if "002_civic_enhancements" not in applied:
             tables = set(inspector.get_table_names())
             bool_false = "0" if dialect == "sqlite" else "FALSE"
-            dt_type = "DATETIME"
+            dt_type = "TIMESTAMP" if dialect == "postgresql" else "DATETIME"
 
             if "departments" in tables:
                 _add_column_if_missing(conn, inspector, "departments", "sla_hours", "INTEGER NOT NULL DEFAULT 72")
@@ -115,6 +126,35 @@ def apply_migrations(engine: Engine) -> dict:
                         """
                         UPDATE complaints
                         SET sla_due_at = datetime(created_at, '+' || COALESCE(sla_hours, 72) || ' hours')
+                        WHERE sla_due_at IS NULL AND created_at IS NOT NULL
+                        """
+                    )
+                )
+            elif dialect == "postgresql":
+                conn.execute(
+                    text(
+                        """
+                        UPDATE complaints AS c
+                        SET sla_hours = COALESCE(d.sla_hours, 72)
+                        FROM departments AS d
+                        WHERE d.id = c.department_id AND c.sla_hours IS NULL
+                        """
+                    )
+                )
+                conn.execute(
+                    text(
+                        """
+                        UPDATE complaints
+                        SET sla_hours = 72
+                        WHERE sla_hours IS NULL
+                        """
+                    )
+                )
+                conn.execute(
+                    text(
+                        """
+                        UPDATE complaints
+                        SET sla_due_at = created_at + (COALESCE(sla_hours, 72) * INTERVAL '1 hour')
                         WHERE sla_due_at IS NULL AND created_at IS NOT NULL
                         """
                     )

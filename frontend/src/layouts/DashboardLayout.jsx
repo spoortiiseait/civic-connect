@@ -171,7 +171,7 @@ export function DashboardLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-100/70 dark:bg-slate-950">
+    <div className="flex min-h-screen overflow-x-hidden bg-slate-100/70 dark:bg-slate-950">
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
         <div className="sticky top-0 h-screen">
           <SidebarContent />
@@ -222,7 +222,7 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

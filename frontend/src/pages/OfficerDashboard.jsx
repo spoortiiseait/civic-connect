@@ -8,6 +8,7 @@ import {
   Eye,
   Hourglass,
   Map as MapIcon,
+  RefreshCw,
   Search,
   Table,
   X,
@@ -45,9 +46,11 @@ export function OfficerDashboard() {
   const [viewMode, setViewMode] = useState('table');
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const loadComplaints = async (overrideParams = null) => {
     setLoading(true);
+    setLoadError('');
     try {
       const params = overrideParams || {
         status: statusFilter || undefined,
@@ -64,8 +67,10 @@ export function OfficerDashboard() {
       setComplaints(data);
       setOfficers(offList);
       setHeatmapPoints(heat);
-    } catch {
-      showToast('Failed to load department complaints.', 'error');
+    } catch (err) {
+      const msg = err?.friendlyMessage || 'Failed to load department complaints.';
+      setLoadError(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -132,10 +137,12 @@ export function OfficerDashboard() {
 
   const total = complaints.length;
   const pendingAcceptance = complaints.filter((c) =>
-    ['Submitted', 'Reviewed', 'Verified', 'Assigned', 'Reopened'].includes(c.status)
+    ['submitted', 'reviewed', 'verified', 'assigned', 'reopened', 'escalated'].includes(
+      (c.status || '').toLowerCase()
+    )
   ).length;
   const inProgress = complaints.filter((c) =>
-    ['Accepted', 'In Progress'].includes(c.status)
+    ['Accepted', 'In Progress', 'RESOLVED_PENDING_VERIFICATION'].includes(c.status)
   ).length;
   const resolved = complaints.filter((c) => c.status === 'Resolved').length;
   const overdueCount = complaints.filter((c) => c.is_overdue).length;
@@ -181,6 +188,19 @@ export function OfficerDashboard() {
       </div>
 
       {/* 5 KPIs */}
+      {loadError && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => loadComplaints()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard title={t.officer.assignedQueue} value={total} icon={ClipboardList} accent="blue" />
         <StatCard title={t.officer.pendingAcceptance} value={pendingAcceptance} icon={Hourglass} accent="amber" />
@@ -196,14 +216,14 @@ export function OfficerDashboard() {
             e.preventDefault();
             loadComplaints();
           }}
-          className="flex flex-1 min-w-[220px] gap-2"
+          className="flex w-full sm:w-auto flex-1 sm:min-w-[220px] gap-2"
         >
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.dashboard.searchPlaceholder}
-            className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-civic-600 dark:border-slate-700 dark:bg-slate-800"
+            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-civic-600 dark:border-slate-700 dark:bg-slate-800"
           />
           <button
             type="submit"
@@ -308,7 +328,57 @@ export function OfficerDashboard() {
           ) : sortedComplaints.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500">{t.dashboard.noComplaints}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="space-y-3 lg:hidden">
+                {sortedComplaints.map((c) => (
+                  <div
+                    key={c.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+                  >
+                    <div className="flex items-start gap-3">
+                      <ComplaintPhoto
+                        src={c.image_path}
+                        alt={c.title}
+                        compact={true}
+                        className="h-14 w-16 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                        placeholderClassName="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-white text-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-mono text-xs font-bold text-civic-700 dark:text-civic-400">
+                            {c.tracking_id}
+                          </span>
+                          <StatusBadge status={c.status} />
+                        </div>
+                        <p className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-white">
+                          {c.title}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">{c.address}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                          <PriorityBadge priority={c.priority} />
+                          <span>{formatDateShort(c.created_at)}</span>
+                          {c.is_overdue && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                              <AlertTriangle className="h-3 w-3" /> Overdue
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-end border-t border-slate-200/80 pt-2.5 dark:border-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(c)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-navy-800 dark:bg-civic-600"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> {t.officer.inspectUpdate}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
@@ -372,7 +442,8 @@ export function OfficerDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}

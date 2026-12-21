@@ -133,7 +133,7 @@ export function TrackComplaintPage() {
           {/* Visual 5-Step Progress Stepper */}
           {complaint.status !== 'Rejected' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-5 gap-3">
                 {TIMELINE_STEPS.map((step, idx) => {
                   const done = idx <= currentStep;
                   return (

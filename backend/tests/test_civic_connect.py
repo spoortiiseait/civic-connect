@@ -143,6 +143,16 @@ class CivicConnectBackendTests(unittest.TestCase):
         code, stats = self._json_req("GET", "/public/stats")
         self.assertEqual(code, 200)
         self.assertGreaterEqual(stats["total_complaints"], 8)
+        self.assertIn("pending_complaints", stats)
+        self.assertIn("in_progress_complaints", stats)
+        self.assertIn("resolution_rate", stats)
+        self.assertEqual(
+            stats["pending_complaints"]
+            + stats["in_progress_complaints"]
+            + stats["resolved_complaints"]
+            + stats["rejected_complaints"],
+            stats["total_complaints"],
+        )
 
     def test_02_auth_register_login_and_rbac(self):
         email = f"qa_{uuid.uuid4().hex[:6]}@civicconnect.in"

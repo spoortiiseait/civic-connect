@@ -169,10 +169,31 @@ npm run build
 
 ---
 
-## 8. Deployment Readiness Checklist
+## 8. Production Deployment Guide (GitHub Pages + FastAPI Backend)
 
-1. Set `APP_ENV=production`, `DEBUG=false`, and a strong random `SECRET_KEY` in `backend/.env`.
-2. Switch `DB_MODE=mysql` with a non-root least-privilege MySQL 8.4 user.
-3. Configure `CORS_ORIGINS` with your deployed frontend domain (no `localhost`).
-4. Set `VITE_API_BASE_URL` in `frontend/.env` to your production API origin before `npm run build`.
-5. Configure `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` if live email notifications are desired.
+> **Important:** GitHub Pages hosts **only static frontend files (`frontend/dist`)** and cannot run Python/FastAPI or host a database. To enable online login, registration, live municipal metrics, and complaint submissions on `https://spoortiiseait.github.io/civic-connect/`, deploy `backend/` separately and connect it via `VITE_API_BASE_URL`.
+
+### Step A — Deploy FastAPI Backend & Persistent Database (Render)
+1. Sign in to [Render](https://dashboard.render.com) → **New + → Blueprint** and select `spoortiiseait/civic-connect` (automatically reads `render.yaml`, creating a managed PostgreSQL database `civic-connect-db` and FastAPI web service `civic-connect-api`).
+2. Manual Web Service settings (if not using Blueprint):
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/health`
+3. Required Backend Environment Variables:
+   - `APP_ENV=production`
+   - `DEBUG=false`
+   - `DB_MODE=postgresql` *(or `mysql` for MySQL 8.4)*
+   - `DATABASE_URL=<your PostgreSQL or MySQL connection string>`
+   - `SECRET_KEY=<long random secret>`
+   - `CORS_ORIGINS=https://spoortiiseait.github.io,http://localhost:5173,http://127.0.0.1:5173`
+   - Optional: `GEMINI_API_KEY`, `UPLOAD_DIR` (persistent disk mount path for production photos), and `SMTP_*` variables.
+4. Verify your backend URL returns `{"status": "ok"}` at `https://<your-backend-url>/api/health`.
+
+### Step B — Connect GitHub Pages Frontend to Deployed Backend
+1. In GitHub repo **Settings → Pages → Build and deployment → Source**, ensure **GitHub Actions** is selected.
+2. In **Settings → Secrets and variables → Actions → Variables**, add:
+   - Name: `VITE_API_BASE_URL`
+   - Value: `https://<your-backend-url>` *(no trailing `/` or `/api`)*
+3. Open **Actions → Deploy Civic Connect Frontend to GitHub Pages → Run workflow (`main`)**.
+4. Once complete, visit `https://spoortiiseait.github.io/civic-connect/` and verify live municipal metrics and Citizen Login.

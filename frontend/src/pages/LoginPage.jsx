@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { KeyRound, LogIn, Shield, UserCheck, Users } from 'lucide-react';
+import { AlertTriangle, KeyRound, LogIn, Shield, UserCheck, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { useToast } from '../hooks/useToast';
+import { IS_API_CONFIGURED } from '../services/api';
 
 const DEMO_ACCOUNTS = [
   {
@@ -43,6 +44,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const fromLocation = location.state?.from;
   const intendedPath = fromLocation
@@ -59,9 +61,10 @@ export function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     setSubmitting(true);
     try {
-      const user = await login({ email, password });
+      const user = await login({ email: email.trim(), password });
       showToast(`${t.dashboard.welcome}, ${user.full_name}`, 'success');
 
       if (intendedPath && isRouteAllowedForRole(intendedPath, user.role)) {
@@ -74,10 +77,10 @@ export function LoginPage() {
         navigate('/citizen', { replace: true });
       }
     } catch (err) {
-      showToast(
-        err.response?.data?.detail || err.friendlyMessage || 'Login failed. Check credentials.',
-        'error'
-      );
+      const msg =
+        err.response?.data?.detail || err.friendlyMessage || 'Login failed. Check credentials.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -89,13 +92,13 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-5xl items-center justify-center px-4 py-12">
-      <div className="grid w-full grid-cols-1 gap-8 lg:grid-cols-12">
+    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-5xl items-center justify-center px-4 py-8 sm:py-12">
+      <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-7 sm:p-9 shadow-soft dark:border-slate-800 dark:bg-slate-900"
+          className="min-w-0 lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 sm:p-9 shadow-soft dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex items-center gap-2 text-civic-700 dark:text-civic-400">
             <LogIn className="h-5 w-5" />
@@ -106,6 +109,23 @@ export function LoginPage() {
           </h1>
           <p className="mt-1 text-xs text-slate-500">{t.auth.loginSubtitle}</p>
 
+          {!IS_API_CONFIGURED && (
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <p>
+                Authentication server is not connected yet on this static GitHub Pages build. Host
+                the FastAPI backend and configure <code className="font-mono font-bold">VITE_API_BASE_URL</code>{' '}
+                to sign in online.
+              </p>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+              {errorMsg}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -114,10 +134,14 @@ export function LoginPage() {
               <input
                 type="email"
                 required
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="citizen@civicconnect.in"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-civic-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-base sm:text-sm outline-none focus:border-civic-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
@@ -128,10 +152,11 @@ export function LoginPage() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-civic-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-base sm:text-sm outline-none focus:border-civic-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
@@ -183,7 +208,7 @@ export function LoginPage() {
                       {t.auth.fillBtn}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 break-all font-mono text-[11px] text-slate-600 dark:text-slate-300">
                     {acc.email} / {acc.password}
                   </p>
                 </button>

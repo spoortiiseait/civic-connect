@@ -240,7 +240,7 @@ export function ChatbotWidget() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-50">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -248,7 +248,7 @@ export function ChatbotWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className="mb-3 flex h-[450px] w-[330px] sm:w-[375px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            className="mb-3 flex h-[min(450px,calc(100vh-7rem))] w-[min(375px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between bg-navy-900 px-4 py-3 text-white">
               <div className="flex items-center gap-2.5">

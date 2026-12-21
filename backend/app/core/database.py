@@ -20,11 +20,11 @@ def _build_engine():
             pool_pre_ping=True,
         )
 
-    if mode == "mysql":
+    if mode in ("mysql", "postgresql", "postgres"):
         if "YOUR_PASSWORD" in url:
             raise RuntimeError(
-                "DB_MODE is set to 'mysql', but DATABASE_URL still contains 'YOUR_PASSWORD'. "
-                "Update backend/.env with your MySQL password or explicitly set DB_MODE=sqlite for demonstration mode."
+                f"DB_MODE is set to '{mode}', but DATABASE_URL still contains 'YOUR_PASSWORD'. "
+                "Update backend/.env with your database password or explicitly set DB_MODE=sqlite for local development."
             )
         return create_engine(
             url,

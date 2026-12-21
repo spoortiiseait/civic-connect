@@ -49,8 +49,10 @@ export function AuthProvider({ children }) {
       if (me?.preferred_language && !localStorage.getItem('civic_lang')) {
         setLanguage(me.preferred_language);
       }
-    } catch {
-      logout();
+    } catch (err) {
+      if (err?.response?.status === 401 || !localStorage.getItem('civic_token')) {
+        logout();
+      }
     } finally {
       setLoading(false);
     }

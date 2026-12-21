@@ -9,6 +9,7 @@ import {
   FileText,
   Hourglass,
   PlusCircle,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -63,9 +64,11 @@ export function CitizenDashboard() {
   const [page, setPage] = useState(1);
   const pageSize = 8;
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const loadData = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [mine, markers, heat, notifs] = await Promise.all([
         complaintService.list({
@@ -81,8 +84,10 @@ export function CitizenDashboard() {
       setCityMarkers(markers);
       setHeatmapPoints(heat);
       setNotifications(notifs.slice(0, 4));
-    } catch {
-      showToast('Failed to load dashboard data.', 'error');
+    } catch (err) {
+      const msg = err?.friendlyMessage || 'Failed to load dashboard data.';
+      setLoadError(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -163,7 +168,9 @@ export function CitizenDashboard() {
 
   const total = myComplaints.length;
   const pending = myComplaints.filter((c) =>
-    ['Submitted', 'Reviewed', 'Verified', 'Assigned', 'Accepted', 'Reopened', 'Escalated'].includes(c.status)
+    ['submitted', 'reviewed', 'verified', 'assigned', 'accepted', 'reopened', 'escalated'].includes(
+      (c.status || '').toLowerCase()
+    )
   ).length;
   const inProgress = myComplaints.filter((c) =>
     ['In Progress', 'RESOLVED_PENDING_VERIFICATION'].includes(c.status)
@@ -228,6 +235,19 @@ export function CitizenDashboard() {
       </div>
 
       {/* KPI Cards */}
+      {loadError && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadData}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title={t.dashboard.totalComplaints} value={total} icon={FileText} accent="blue" />
         <StatCard title={t.dashboard.pendingComplaints} value={pending} icon={Hourglass} accent="amber" delay={0.05} />
@@ -237,7 +257,7 @@ export function CitizenDashboard() {
 
       {/* Quick Track, Status Chart, Activity & Notifications */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
             {t.dashboard.complaintTracking}
           </h2>
@@ -289,7 +309,7 @@ export function CitizenDashboard() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 lg:col-span-4 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
             Recent Activity
           </h2>
@@ -319,7 +339,7 @@ export function CitizenDashboard() {
           </div>
         </div>
 
-        <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 lg:col-span-3 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
               {t.nav.notifications}
@@ -356,20 +376,20 @@ export function CitizenDashboard() {
             {t.dashboard.recentComplaints} ({myComplaints.length})
           </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 loadData();
               }}
-              className="flex gap-1.5"
+              className="flex w-full sm:w-auto gap-1.5"
             >
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t.dashboard.searchPlaceholder}
-                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-civic-600 dark:border-slate-700 dark:bg-slate-800"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-civic-600 dark:border-slate-700 dark:bg-slate-800"
               />
               <button
                 type="submit"
@@ -382,7 +402,7 @@ export function CitizenDashboard() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+              className="w-full sm:w-auto rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
             >
               <option value="">{t.dashboard.allStatuses}</option>
               {COMPLAINT_STATUSES.map((s) => (
@@ -398,7 +418,7 @@ export function CitizenDashboard() {
                 setCategoryFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+              className="w-full sm:w-auto rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
             >
               <option value="">{t.dashboard.allCategories}</option>
               {COMPLAINT_CATEGORIES.map((c) => (
@@ -415,7 +435,7 @@ export function CitizenDashboard() {
                 setPage(1);
               }}
               aria-label="Sort complaints"
-              className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+              className="w-full sm:w-auto rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>

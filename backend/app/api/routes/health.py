@@ -41,6 +41,32 @@ def public_platform_stats(db: Session = Depends(get_db)):
         .scalar()
         or 0
     )
+    pending_complaints = (
+        db.query(func.count(Complaint.id))
+        .filter(
+            Complaint.is_deleted.is_(False),
+            Complaint.status.in_(
+                ["Submitted", "Reviewed", "Verified", "Assigned", "Accepted", "Reopened", "ESCALATED"]
+            ),
+        )
+        .scalar()
+        or 0
+    )
+    in_progress_complaints = (
+        db.query(func.count(Complaint.id))
+        .filter(
+            Complaint.is_deleted.is_(False),
+            Complaint.status.in_(["In Progress", "RESOLVED_PENDING_VERIFICATION"]),
+        )
+        .scalar()
+        or 0
+    )
+    rejected_complaints = (
+        db.query(func.count(Complaint.id))
+        .filter(Complaint.is_deleted.is_(False), Complaint.status == "Rejected")
+        .scalar()
+        or 0
+    )
     active_complaints = (
         db.query(func.count(Complaint.id))
         .filter(Complaint.is_deleted.is_(False), Complaint.status.notin_(["Resolved", "Rejected"]))
@@ -50,6 +76,9 @@ def public_platform_stats(db: Session = Depends(get_db)):
     total_citizens = db.query(func.count(User.id)).filter(User.role == "citizen").scalar() or 0
     total_departments = (
         db.query(func.count(Department.id)).filter(Department.is_active.is_(True)).scalar() or 0
+    )
+    resolution_rate = round(
+        (resolved_complaints / total_complaints * 100.0) if total_complaints else 0.0, 1
     )
 
     # Average resolution hours (only across actually resolved complaints)
@@ -75,8 +104,12 @@ def public_platform_stats(db: Session = Depends(get_db)):
 
     return {
         "total_complaints": total_complaints,
+        "pending_complaints": pending_complaints,
+        "in_progress_complaints": in_progress_complaints,
         "resolved_complaints": resolved_complaints,
+        "rejected_complaints": rejected_complaints,
         "active_complaints": active_complaints,
+        "resolution_rate": resolution_rate,
         "total_citizens": total_citizens,
         "total_departments": total_departments,
         "avg_resolution_hours": avg_resolution_hours,
